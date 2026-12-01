@@ -250,6 +250,10 @@
       line-height: 1.5;
     }
 
+    .message.error {
+      color: #a33c36;
+    }
+
     .privacy-note {
       display: flex;
       align-items: flex-start;
@@ -344,7 +348,7 @@
           <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none">
             <path d="M4.5 6.5V4.75a3.5 3.5 0 0 1 7 0V6.5M3.5 6.5h9v7h-9v-7Z" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          <span>Your details are only used to identify your employee workspace.</span>
+          <span>This demo validates your details but does not save them.</span>
         </div>
       </div>
     </section>
@@ -352,13 +356,31 @@
   <script>
     const form = document.getElementById("employee-form");
     const message = document.getElementById("form-message");
+    const submitButton = form.querySelector('button[type="submit"]');
 
-    form.addEventListener("submit", (event) => {
+    form.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (!form.reportValidity()) return;
 
-      const employeeName = document.getElementById("employee-name").value.trim();
-      message.textContent = `Welcome, ${employeeName}. Your details are ready.`;
+      message.classList.remove("error");
+      message.textContent = "";
+      submitButton.disabled = true;
+
+      try {
+        const response = await fetch("/api/employee-login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(Object.fromEntries(new FormData(form)))
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Unable to continue. Please try again.");
+        message.textContent = result.message;
+      } catch (error) {
+        message.classList.add("error");
+        message.textContent = error.message || "Unable to reach the server. Please try again.";
+      } finally {
+        submitButton.disabled = false;
+      }
     });
   </script>
 </body>
